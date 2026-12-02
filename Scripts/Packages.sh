@@ -73,7 +73,7 @@ if [[ "${WRT_PROFILE^^}" == "PLUS" ]]; then
 
   # 5. 以下为上一轮清单中来自官方 feeds / 其他维护者的插件
   #    DNS 增强
-  UPDATE_PACKAGE "mosdns" "sbwml/luci-app-mosdns" "v5" "" "v2dat"
+  UPDATE_PACKAGE "mosdns" "sbwml/luci-app-mosdns" "v5"
   #    代理类（与 PassWall2/OpenClash 运行时互斥，只装不冲突，启用时只开一个）
   UPDATE_PACKAGE "homeproxy" "ones20250/homeproxy" "master"
   UPDATE_PACKAGE "nikki" "nikkinikki-org/OpenWrt-nikki" "main"
