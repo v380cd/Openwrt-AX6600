@@ -92,3 +92,60 @@ CONFIG_PACKAGE_kmod-usb-printer=y
 # p910nd 打印服务器及其管理界面
 CONFIG_PACKAGE_p910nd=y
 CONFIG_PACKAGE_luci-app-p910nd=y
+
+
+# ============================================================
+# 追加到 Config/GENERAL_AX6600_PLUS.txt 文件末尾
+# （不要覆盖原文件，直接把下面内容粘贴到最后一行之后）
+# 适配：京东云雅典娜 AX6600 / PPE 架构 / 6.18 内核 / firewall4
+# 升级方式：下载文件名含 sysupgrade 的固件，不保留配置刷入
+# PPTP 已按要求移除
+# ============================================================
+
+# ---------- 1. Argon 主题（sbwml 维护版，3.x 单包） ----------
+CONFIG_PACKAGE_luci-theme-argon=y
+
+# ---------- 2. 解锁网易云灰色歌曲（Go 核心，避免 node 依赖） ----------
+CONFIG_PACKAGE_luci-app-unblockmusic=y
+CONFIG_PACKAGE_UnblockNeteaseMusicGo=y
+CONFIG_PACKAGE_luci-i18n-unblockmusic-zh-cn=y
+
+# ---------- 3. DDNSTO 内网穿透 ----------
+CONFIG_PACKAGE_ddnsto=y
+CONFIG_PACKAGE_luci-app-ddnsto=y
+
+# ---------- 4. ZeroTier（官方源，无需克隆，kmod-tun 通用配置已=y） ----------
+CONFIG_PACKAGE_zerotier=y
+CONFIG_PACKAGE_luci-app-zerotier=y
+
+# ---------- 5. DNS 增强 mosdns ----------
+CONFIG_PACKAGE_luci-app-mosdns=y
+CONFIG_PACKAGE_mosdns=y
+CONFIG_PACKAGE_v2dat=y
+
+# ---------- 6. 代理类（与 PW2/OpenClash 运行时互斥，装齐全但只启用一个） ----------
+CONFIG_PACKAGE_luci-app-homeproxy=y
+CONFIG_PACKAGE_luci-app-nikki=y
+
+# ---------- 7. 下载 / 存储 / 文件管理 ----------
+CONFIG_PACKAGE_luci-app-diskman=y
+CONFIG_PACKAGE_luci-app-openlist2=y
+CONFIG_PACKAGE_luci-app-qbittorrent=y
+
+# ---------- 8. 监控 / 测速 ----------
+CONFIG_PACKAGE_luci-app-nlbwmon=y
+CONFIG_PACKAGE_luci-app-netspeedtest=y
+
+# ---------- 9. OpenVPN 客户端 ----------
+CONFIG_PACKAGE_luci-app-openvpn=y
+CONFIG_PACKAGE_openvpn-openssl=y
+
+# ---------- 10. 常用小工具（官方 feeds） ----------
+CONFIG_PACKAGE_luci-app-hd-idle=y
+CONFIG_PACKAGE_luci-app-minidlna=y
+
+# ---------- 温馨提示 ----------
+# 编译完进系统后：
+#   系统 → 语言界面 → 主题，手动选一次 Argon（uci-defaults 一般会自动设为默认）
+#   代理类只启用一个：PassWall2 / OpenClash / homeproxy / nikki 四选一
+#   插件多会明显增大固件体积，rootfs 分区务必 >200MB（你已扩容则可忽略）
