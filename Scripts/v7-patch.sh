@@ -21,6 +21,11 @@ if [ -f "$LWS_MK" ]; then
 	sed -i 's/ABI_VERSION:=23/ABI_VERSION:=20/' "$LWS_MK"
 	# 4.3.5 没有 QUIC / HTTP3 角色，删掉这两个 5.x 才有的 cmake 开关
 	sed -i '/LWS_ROLE_QUIC/d; /LWS_WITH_HTTP3/d' "$LWS_MK"
+	# 4.3.5 是 2022 年的 C 代码，现在的 GCC 默认 C23，
+	# implicit-function-declaration / int-conversion 这类老代码常见问题已经升级成 error，
+	# 必须显式降级回 warning，否则整个包编不过。
+	# 注意 sed 里不能直接写 "+="，+ 是正则量词；这里用 ".*" 兜住整行再整体替换。
+	sed -i 's|^TARGET_CFLAGS.*-Wno-error=discarded-qualifiers.*$|TARGET_CFLAGS += -Wno-error=discarded-qualifiers -Wno-error=implicit-function-declaration -Wno-error=int-conversion -Wno-error=incompatible-pointer-types -Wno-error=return-mismatch|' "$LWS_MK"
 	if grep -q '^PKG_VERSION:=4.3.5' "$LWS_MK"; then
 		echo "   libwebsockets -> 4.3.5 OK"
 	else
@@ -77,6 +82,7 @@ chmod +x "$UCI_DEF/95-default-theme"
 echo "== V7-4. homeproxy 默认禁用 =="
 # homeproxy(sing-box) 和 Nikki(mihomo) 抢同一套 nftables tproxy 与 dnsmasq 上游，
 # 同时启用必然互相覆盖规则。装好但保持关闭，要用自己去界面开，开之前先关 Nikki。
+# 本版 sing-box 未编入，此脚本作为后续版本的前置保护保留。
 cat << 'EOF_HPOFF' > "$UCI_DEF/94-default-homeproxy-off"
 #!/bin/sh
 [ -n "$IPKG_INSTROOT" ] && exit 1
