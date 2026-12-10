@@ -39,3 +39,27 @@ CONFIG_PACKAGE_luci-proto-wireguard=y
 CONFIG_PACKAGE_qrencode=y
 CONFIG_PACKAGE_zerotier=y
 CONFIG_PACKAGE_luci-app-zerotier=y
+
+# ==========================================================
+# V7 追加项
+# ==========================================================
+
+# 主题：carbon 为默认，argon 一并装上，后台「系统→系统属性→设计」随时切
+# 两个包各自独立注册，装在一起不冲突，浏览器只加载当前选中那个的静态资源
+CONFIG_PACKAGE_luci-theme-carbon=y
+CONFIG_PACKAGE_luci-theme-argon=y
+
+# 代理二选一：Nikki 默认启用；homeproxy(sing-box) 装好但默认禁用
+# 两者都会抢 nftables tproxy 与 dnsmasq 上游，绝不可同时启用
+CONFIG_PACKAGE_sing-box=y
+CONFIG_PACKAGE_luci-app-homeproxy=y
+
+# SSH：openssh 走 2222，dropbear 继续占 22 作兜底，避免配错就进不去
+CONFIG_PACKAGE_openssh-server=y
+CONFIG_PACKAGE_openssh-keygen=y
+
+# 雅典娜 LED 点阵屏：驱动 + LuCI 管理界面，默认不点亮
+# 上游 athena_led.config 出厂就是 option enabled '0'，init 的 start_service 里
+# 读到 enabled=0 直接 return 1，所以装完不会点亮，要自己进界面开
+CONFIG_PACKAGE_athena-led=y
+CONFIG_PACKAGE_luci-app-athena-led=y

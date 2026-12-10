@@ -64,6 +64,20 @@ UPDATE_PACKAGE() {
 # Nikki 代理：PURE/PLUS 均内置（替代 OpenClash / PassWall2）
 UPDATE_PACKAGE "nikki" "nikkinikki-org/OpenWrt-nikki" "main"
 
+# 主题：feed 里的版本落后（argon 只有 3.0.0），全部改成源码拉最新
+# 目录名必须保持 luci-theme-xxx，luci.mk 用目录名推导包名，改名会编不出来
+UPDATE_PACKAGE "luci-theme-carbon" "mrjoechen/luci-theme-carbon" "main" ""
+UPDATE_PACKAGE "luci-theme-argon" "jerrykuku/luci-theme-argon" "master" ""
+
+# homeproxy（sing-box 内核）：仓库根目录就是包本体 luci-app-homeproxy，
+# clone 下来目录名是 homeproxy，必须重命名，否则包名会变成 homeproxy 而不是 luci-app-homeproxy
+UPDATE_PACKAGE "luci-app-homeproxy" "ones20250/homeproxy" "master" "name"
+
+# 雅典娜 LED 点阵屏（27x5）：源码编不出，官方 feed 也没有，只能用上游预编译的 aarch64 二进制。
+# 仓库里 athena-led/（核心）与 luci-app-athena-led/（JS 界面）是两个包，pkg 模式会一并提取。
+# 必须用 zcracker 这个源：unraveloop 仓库的 v2.5.0 从没发布过 asset，走那边直接 404。
+UPDATE_PACKAGE "athena-led" "zcracker/JDC-AX6600-Athena-LED-Controller" "v2.5.0" "pkg"
+
 # Nikki 地理数据放进构建覆盖层 files/，随固件打包，避免首启在线拉取失败
 mkdir -p ../files/etc/nikki/run
 for f in geosite.dat geoip.dat; do
@@ -120,13 +134,13 @@ UPDATE_VERSION() {
 	echo -e "\n$PKG_NAME version update has started!"
 
 	for PKG_FILE in $PKG_FILES; do
-		local PKG_REPO=$(grep -Po "PKG_SOURCE_URL:=https://.*github.com/\\K[^/]+/[^/]+(?=.*)" $PKG_FILE)
+		local PKG_REPO=$(grep -Po "PKG_SOURCE_URL:=https://.*github.com/\K[^/]+/[^/]+(?=.*)" $PKG_FILE)
 		local PKG_TAG=$(curl -sL "https://api.github.com/repos/$PKG_REPO/releases" | jq -r "map(select(.prerelease == $PKG_MARK)) | first | .tag_name")
 
-		local OLD_VER=$(grep -Po "PKG_VERSION:=\\K.*" "$PKG_FILE")
-		local OLD_URL=$(grep -Po "PKG_SOURCE_URL:=\\K.*" "$PKG_FILE")
-		local OLD_FILE=$(grep -Po "PKG_SOURCE:=\\K.*" "$PKG_FILE")
-		local OLD_HASH=$(grep -Po "PKG_HASH:=\\K.*" "$PKG_FILE")
+		local OLD_VER=$(grep -Po "PKG_VERSION:=\K.*" "$PKG_FILE")
+		local OLD_URL=$(grep -Po "PKG_SOURCE_URL:=\K.*" "$PKG_FILE")
+		local OLD_FILE=$(grep -Po "PKG_SOURCE:=\K.*" "$PKG_FILE")
+		local OLD_HASH=$(grep -Po "PKG_HASH:=\K.*" "$PKG_FILE")
 
 		local PKG_URL=$([[ "$OLD_URL" == *"releases"* ]] && echo "${OLD_URL%/}/$OLD_FILE" || echo "${OLD_URL%/}")
 
@@ -149,3 +163,17 @@ UPDATE_VERSION() {
 
 #UPDATE_VERSION "软件包名" "测试版，true，可选，默认为否"
 #UPDATE_VERSION "sing-box"
+
+# ==========================================================
+# V7 固件修正补丁（必须在 feeds 就绪之后、make defconfig 之前执行）
+# 本文件的工作目录是 wrt/package/，补丁要求待在 wrt/ 源码根，所以先 cd ..
+# ==========================================================
+if [ -f "$GITHUB_WORKSPACE/Scripts/v7-patch.sh" ]; then
+	( cd .. && bash "$GITHUB_WORKSPACE/Scripts/v7-patch.sh" ) || {
+		echo "FATAL: v7-patch.sh 执行失败，终止编译"
+		exit 1
+	}
+else
+	echo "FATAL: 找不到 Scripts/v7-patch.sh"
+	exit 1
+fi
