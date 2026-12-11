@@ -12,6 +12,25 @@ set -u
 UCI_DEF="./package/base-files/files/etc/uci-defaults"
 mkdir -p "$UCI_DEF"
 
+echo "== V8-0. 修 jdcloud_re-cs-02 的镜像依赖 =="
+# 上游 ipq60xx.mk 的 DEVICE_PACKAGES 里写死了 luci-i18n-athena-led-zh-cn，
+# 但 luci-app-athena-led 的 po/ 下只有英文，没有 zh_Hans 的 .po，
+# 这个语言包永远不会被生成，apk 组装镜像时必然报 "no such package"，
+# 最终挂在 include/image.mk:385 的 target-dir 规则上。直接摘掉即可，
+# 界面本身仍是英文的 luci-app-athena-led，功能不受影响。
+IMG_MK="./target/linux/qualcommax/image/ipq60xx.mk"
+if [ -f "$IMG_MK" ]; then
+	if grep -q "luci-i18n-athena-led-zh-cn" "$IMG_MK"; then
+		sed -i 's/[[:space:]]*luci-i18n-athena-led-zh-cn//g' "$IMG_MK"
+		echo "已从 DEVICE_PACKAGES 移除 luci-i18n-athena-led-zh-cn"
+	else
+		echo "ipq60xx.mk 中已无该依赖，跳过"
+	fi
+else
+	echo "FATAL: 找不到 $IMG_MK"
+	exit 1
+fi
+
 echo "== V8-1. openssh 首启初始化 =="
 # 出厂 sshd_config 是 22 端口 + PasswordAuthentication no（只认密钥），
 # 22 已被 dropbear 占用，openssh 必须让开，否则两个服务抢端口谁都进不去。
