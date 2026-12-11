@@ -8,17 +8,20 @@ REPORT_DIR="${GITHUB_WORKSPACE:-$PWD}/build-reports"
 mkdir -p "$REPORT_DIR"
 
 # ==========================================================
-# 编译失败时就地补抓错误日志
-# 本步骤带 always()，编译挂了也会执行；此时 bin/targets 下没有固件产出。
-# 重跑一次 make -j1 V=s 从断点继续（只重编失败的那个包，通常几分钟），
-# 把真实报错写到仓库根目录并推回 main，这样不需要登录 Actions 也能读到。
+# 复核编译结果并补抓错误日志
+# 本步骤带 always()，编译挂了也会执行。
+# 不能用「bin/targets 下有没有 .bin」来判定成败 —— 失败时 kernel/uboot 之类的
+# 中间 .bin 照样存在，会误判成成功直接跳过。
+# 改成无条件跑一次 make -j1 V=s：成功时全部 up-to-date，秒级返回 0；
+# 失败时从断点继续，几分钟内复现真实报错，再写文件推回仓库。
 # ==========================================================
-if ! find ./bin/targets -type f -name "*.bin" 2>/dev/null | grep -q .; then
-	echo "=== 未产出固件，重跑 make 抓取真实错误 ==="
-	set +e
-	make -j1 V=s > /tmp/err-retry.log 2>&1
-	RETRY_RC=$?
-	set -e
+echo "=== 复核编译结果（成功时空操作）==="
+set +e
+make -j1 V=s > /tmp/err-retry.log 2>&1
+RETRY_RC=$?
+set -e
+echo "=== retry make rc=$RETRY_RC ==="
+if [ "$RETRY_RC" -ne 0 ]; then
 	{
 		echo "### retry make rc=$RETRY_RC"
 		echo ""
